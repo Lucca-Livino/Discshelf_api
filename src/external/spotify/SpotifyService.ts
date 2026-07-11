@@ -35,7 +35,7 @@ export interface SpotifyArtist {
   id: string
   name: string
   images: Array<{ url: string; width: number }>
-  genres: string[]
+  genres?: string[]
 }
 
 export interface SpotifyTrackFull {
