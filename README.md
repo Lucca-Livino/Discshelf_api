@@ -1,4 +1,4 @@
-# Discshelf API# 
+# Discshelf API
 
 API REST para catalogação pessoal de álbuns musicais. Permite que usuários cataloguem álbuns, escrevam reviews, marquem músicas favoritas e organizem álbuns em listas personalizadas. Suporta até 25 usuários.
 

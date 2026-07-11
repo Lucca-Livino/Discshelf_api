@@ -1,6 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import { authMiddleware } from '../shared/middlewares/authMiddleware'
-import { searchAlbumsHandler, getAlbumBySpotifyIdHandler, getAlbumTracksHandler } from '../controllers/albumController'
+import {
+  searchAlbumsHandler,
+  getAlbumBySpotifyIdHandler,
+  getAlbumTracksHandler,
+  searchArtistsHandler,
+  searchTracksHandler,
+} from '../controllers/albumController'
 import { S } from '../shared/swagger/schemas'
 
 export async function albumRoutes(fastify: FastifyInstance) {
@@ -20,6 +26,34 @@ export async function albumRoutes(fastify: FastifyInstance) {
     },
     preHandler: [authMiddleware],
   }, searchAlbumsHandler)
+
+  fastify.get('/search/artists', {
+    schema: {
+      tags: ['Albums'],
+      summary: 'Buscar artistas no Spotify',
+      security: S.bearer,
+      querystring: {
+        type: 'object',
+        required: ['q'],
+        properties: { q: { type: 'string', minLength: 1 } },
+      },
+    },
+    preHandler: [authMiddleware],
+  }, searchArtistsHandler)
+
+  fastify.get('/search/tracks', {
+    schema: {
+      tags: ['Albums'],
+      summary: 'Buscar faixas no Spotify',
+      security: S.bearer,
+      querystring: {
+        type: 'object',
+        required: ['q'],
+        properties: { q: { type: 'string', minLength: 1 } },
+      },
+    },
+    preHandler: [authMiddleware],
+  }, searchTracksHandler)
 
   fastify.get<{ Params: { spotifyId: string } }>('/:spotifyId/tracks', {
     schema: {

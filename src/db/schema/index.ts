@@ -7,6 +7,10 @@ import { favoriteTracks } from './favoriteTracks'
 import { lists } from './lists'
 import { listAlbums } from './listAlbums'
 import { waitlist } from './waitlist'
+import { artists } from './artists'
+import { tracks } from './tracks'
+import { listArtists } from './listArtists'
+import { listTracks } from './listTracks'
 
 export * from './users'
 export * from './albums'
@@ -16,6 +20,10 @@ export * from './favoriteTracks'
 export * from './lists'
 export * from './listAlbums'
 export * from './waitlist'
+export * from './artists'
+export * from './tracks'
+export * from './listArtists'
+export * from './listTracks'
 
 export const waitlistRelations = relations(waitlist, ({ one }) => ({
   user:  one(users,  { fields: [waitlist.userId],  references: [users.id] }),
@@ -57,11 +65,31 @@ export const favoriteTracksRelations = relations(favoriteTracks, ({ one }) => ({
 }))
 
 export const listsRelations = relations(lists, ({ one, many }) => ({
-  user:       one(users, { fields: [lists.userId], references: [users.id] }),
-  listAlbums: many(listAlbums),
+  user:        one(users, { fields: [lists.userId], references: [users.id] }),
+  listAlbums:  many(listAlbums),
+  listArtists: many(listArtists),
+  listTracks:  many(listTracks),
 }))
 
 export const listAlbumsRelations = relations(listAlbums, ({ one }) => ({
   list:  one(lists,  { fields: [listAlbums.listId],  references: [lists.id] }),
   album: one(albums, { fields: [listAlbums.albumId], references: [albums.id] }),
+}))
+
+export const artistsRelations = relations(artists, ({ many }) => ({
+  listArtists: many(listArtists),
+}))
+
+export const tracksRelations = relations(tracks, ({ many }) => ({
+  listTracks: many(listTracks),
+}))
+
+export const listArtistsRelations = relations(listArtists, ({ one }) => ({
+  list:   one(lists,   { fields: [listArtists.listId],   references: [lists.id] }),
+  artist: one(artists, { fields: [listArtists.artistId], references: [artists.id] }),
+}))
+
+export const listTracksRelations = relations(listTracks, ({ one }) => ({
+  list:  one(lists,  { fields: [listTracks.listId],  references: [lists.id] }),
+  track: one(tracks, { fields: [listTracks.trackId], references: [tracks.id] }),
 }))

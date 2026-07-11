@@ -6,6 +6,7 @@ import {
   getListHandler,
   updateListHandler,
   deleteListHandler,
+  reorderListHandler,
   addAlbumToListHandler,
   removeAlbumFromListHandler,
   getListAlbumsHandler,
@@ -53,6 +54,7 @@ export async function listRoutes(fastify: FastifyInstance) {
         properties: {
           name:        { type: 'string', minLength: 1, maxLength: 100 },
           description: { type: 'string', maxLength: 500 },
+          type:        { type: 'string', enum: ['album', 'artist', 'track'] },
         },
       },
       response: { 201: S.list },
@@ -92,6 +94,23 @@ export async function listRoutes(fastify: FastifyInstance) {
     },
     preHandler: [authMiddleware],
   }, updateListHandler)
+
+  fastify.patch<LP>('/:id/reorder', {
+    schema: {
+      tags: ['Lists'], summary: 'Reordenar itens da lista',
+      security: S.bearer,
+      params: listIdParam,
+      body: {
+        type: 'object',
+        required: ['orderedIds'],
+        properties: {
+          orderedIds: { type: 'array', items: { type: 'string', format: 'uuid' }, minItems: 1 },
+        },
+      },
+      response: { 204: S.noContent, 400: S.error, 403: S.error, 404: S.error },
+    },
+    preHandler: [authMiddleware],
+  }, reorderListHandler)
 
   fastify.delete<LP>('/:id', {
     schema: {

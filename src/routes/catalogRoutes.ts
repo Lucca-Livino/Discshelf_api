@@ -4,6 +4,8 @@ import {
   listCatalogHandler,
   addToCatalogHandler,
   removeFromCatalogHandler,
+  reorderCatalogHandler,
+  listCatalogFullHandler,
 } from '../controllers/catalogController'
 import { getStatsHandler } from '../controllers/statsController'
 import { S } from '../shared/swagger/schemas'
@@ -46,6 +48,25 @@ export async function catalogRoutes(fastify: FastifyInstance) {
     },
     preHandler: [authMiddleware],
   }, addToCatalogHandler)
+
+  fastify.get('/all', {
+    schema: { tags: ['Catalog'], summary: 'Catálogo completo (modo custom order)', security: S.bearer },
+    preHandler: [authMiddleware],
+  }, listCatalogFullHandler)
+
+  fastify.patch('/reorder', {
+    schema: {
+      tags: ['Catalog'], summary: 'Reordenar catálogo',
+      security: S.bearer,
+      body: {
+        type: 'object',
+        required: ['orderedIds'],
+        properties: { orderedIds: { type: 'array', items: { type: 'string', format: 'uuid' }, minItems: 1 } },
+      },
+      response: { 204: S.noContent, 400: S.error },
+    },
+    preHandler: [authMiddleware],
+  }, reorderCatalogHandler)
 
   fastify.delete<{ Params: { albumId: string } }>('/:albumId', {
     schema: {

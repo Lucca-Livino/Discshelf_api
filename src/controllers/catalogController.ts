@@ -8,6 +8,8 @@ const paginationSchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(20),
 })
 
+const reorderSchema = z.object({ orderedIds: z.array(z.string().uuid()).min(1) })
+
 const service = new CatalogService()
 
 export async function listCatalogHandler(request: FastifyRequest, reply: FastifyReply) {
@@ -28,4 +30,15 @@ export async function removeFromCatalogHandler(
 ) {
   await service.removeFromCatalog(request.user.sub, request.params.albumId)
   return reply.status(204).send()
+}
+
+export async function reorderCatalogHandler(request: FastifyRequest, reply: FastifyReply) {
+  const { orderedIds } = reorderSchema.parse(request.body)
+  await service.reorderCatalog(request.user.sub, orderedIds)
+  return reply.status(204).send()
+}
+
+export async function listCatalogFullHandler(request: FastifyRequest, reply: FastifyReply) {
+  const data = await service.listCatalogFull(request.user.sub)
+  return reply.send({ data, total: data.length })
 }

@@ -103,6 +103,7 @@ export const S = {
       id:          { type: 'string', format: 'uuid' },
       name:        { type: 'string' },
       description: { type: 'string', nullable: true },
+      type:        { type: 'string' },
       createdAt:   { type: 'string', format: 'date-time' },
       updatedAt:   { type: 'string', format: 'date-time' },
     },
@@ -114,6 +115,7 @@ export const S = {
       id:          { type: 'string', format: 'uuid' },
       name:        { type: 'string' },
       description: { type: 'string', nullable: true },
+      type:        { type: 'string' },
       albumCount:  { type: 'number' },
       albums: {
         type: 'array',
@@ -136,7 +138,9 @@ export const S = {
       id:          { type: 'string', format: 'uuid' },
       name:        { type: 'string' },
       description: { type: 'string', nullable: true },
+      type:        { type: 'string' },
       albumCount:  { type: 'number' },
+      itemCount:   { type: 'number' },
       albums: {
         type: 'array',
         items: {
@@ -151,6 +155,10 @@ export const S = {
             genre:     { type: 'string', nullable: true },
           },
         },
+      },
+      items: {
+        type: 'array',
+        items: { type: 'object', additionalProperties: true },
       },
       createdAt: { type: 'string', format: 'date-time' },
       updatedAt: { type: 'string', format: 'date-time' },
