@@ -112,7 +112,11 @@ export class ListService {
       list.type === 'artist' ? await listRepository.findArtistIds(listId)
       : list.type === 'track' ? await listRepository.findTrackIds(listId)
       : await listRepository.findAlbumIds(listId)
-    if (orderedIds.length !== current.length || !orderedIds.every((id) => current.includes(id))) {
+    if (
+      orderedIds.length !== current.length ||
+      new Set(orderedIds).size !== orderedIds.length ||
+      !orderedIds.every((id) => current.includes(id))
+    ) {
       throw new AppError('Lista de ids inválida para reorder', 400)
     }
     if (list.type === 'artist') return listRepository.reorderArtists(listId, orderedIds)

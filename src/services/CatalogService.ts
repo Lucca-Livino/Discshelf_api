@@ -53,7 +53,11 @@ export class CatalogService {
 
   async reorderCatalog(userId: string, orderedEntryIds: string[]): Promise<void> {
     const current = await catalogRepository.findEntryIds(userId)
-    if (orderedEntryIds.length !== current.length || !orderedEntryIds.every((id) => current.includes(id))) {
+    if (
+      orderedEntryIds.length !== current.length ||
+      new Set(orderedEntryIds).size !== orderedEntryIds.length ||
+      !orderedEntryIds.every((id) => current.includes(id))
+    ) {
       throw new AppError('Lista de ids inválida para reorder', 400)
     }
     await catalogRepository.reorder(userId, orderedEntryIds)
