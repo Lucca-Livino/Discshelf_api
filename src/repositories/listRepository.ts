@@ -1,4 +1,4 @@
-import { eq, and, count, asc, max, sql } from 'drizzle-orm'
+import { eq, and, count, asc, max, sql, inArray } from 'drizzle-orm'
 import { db } from '../db/index'
 import { lists, listAlbums, albums, listArtists, artists, listTracks, tracks } from '../db/schema'
 
@@ -17,46 +17,91 @@ export const listRepository = {
       .from(lists)
       .where(eq(lists.userId, userId))
 
-    return Promise.all(
-      rows.map(async (row) => {
-        if (row.type === 'artist') {
-          const [covers, total] = await Promise.all([
-            db
-              .select({ coverUrl: artists.imageUrl, title: artists.name })
-              .from(listArtists)
-              .innerJoin(artists, eq(listArtists.artistId, artists.id))
-              .where(eq(listArtists.listId, row.id))
-              .limit(4),
-            db.select({ count: count() }).from(listArtists).where(eq(listArtists.listId, row.id)),
-          ])
-          return { ...row, albumCount: total[0]?.count ?? 0, albums: covers }
-        }
+    const albumIds  = rows.filter((r) => r.type !== 'artist' && r.type !== 'track').map((r) => r.id)
+    const artistIds = rows.filter((r) => r.type === 'artist').map((r) => r.id)
+    const trackIds  = rows.filter((r) => r.type === 'track').map((r) => r.id)
 
-        if (row.type === 'track') {
-          const [covers, total] = await Promise.all([
-            db
-              .select({ coverUrl: tracks.coverUrl, title: tracks.name })
-              .from(listTracks)
-              .innerJoin(tracks, eq(listTracks.trackId, tracks.id))
-              .where(eq(listTracks.listId, row.id))
-              .limit(4),
-            db.select({ count: count() }).from(listTracks).where(eq(listTracks.listId, row.id)),
-          ])
-          return { ...row, albumCount: total[0]?.count ?? 0, albums: covers }
-        }
+    // Batch por tipo (window function p/ top-4 + GROUP BY p/ count) evita N+1.
+    const [albumSum, artistSum, trackSum] = await Promise.all([
+      this._summarize(albumIds,  'album'),
+      this._summarize(artistIds, 'artist'),
+      this._summarize(trackIds,  'track'),
+    ])
 
-        const [covers, total] = await Promise.all([
-          db
-            .select({ coverUrl: albums.coverUrl, title: albums.title })
+    return rows.map((row) => {
+      const sum = row.type === 'artist' ? artistSum : row.type === 'track' ? trackSum : albumSum
+      return { ...row, albumCount: sum.counts.get(row.id) ?? 0, albums: sum.covers.get(row.id) ?? [] }
+    })
+  },
+
+  async _summarize(listIds: string[], type: 'album' | 'artist' | 'track') {
+    type Cover = { coverUrl: string | null; title: string }
+    const covers = new Map<string, Cover[]>()
+    const counts = new Map<string, number>()
+    if (listIds.length === 0) return { covers, counts }
+
+    const junction = type === 'artist' ? listArtists : type === 'track' ? listTracks : listAlbums
+    const listIdCol = junction.listId
+
+    // top-4 por lista via row_number(); coverUrl/title mapeados conforme o tipo
+    const ranked =
+      type === 'artist'
+        ? db
+            .select({
+              listId: listArtists.listId,
+              coverUrl: artists.imageUrl,
+              title: artists.name,
+              rn: sql<number>`row_number() over (partition by ${listArtists.listId} order by ${listArtists.position})`.as('rn'),
+            })
+            .from(listArtists)
+            .innerJoin(artists, eq(listArtists.artistId, artists.id))
+            .where(inArray(listArtists.listId, listIds))
+            .as('ranked')
+        : type === 'track'
+        ? db
+            .select({
+              listId: listTracks.listId,
+              coverUrl: tracks.coverUrl,
+              title: tracks.name,
+              rn: sql<number>`row_number() over (partition by ${listTracks.listId} order by ${listTracks.position})`.as('rn'),
+            })
+            .from(listTracks)
+            .innerJoin(tracks, eq(listTracks.trackId, tracks.id))
+            .where(inArray(listTracks.listId, listIds))
+            .as('ranked')
+        : db
+            .select({
+              listId: listAlbums.listId,
+              coverUrl: albums.coverUrl,
+              title: albums.title,
+              rn: sql<number>`row_number() over (partition by ${listAlbums.listId} order by ${listAlbums.position})`.as('rn'),
+            })
             .from(listAlbums)
             .innerJoin(albums, eq(listAlbums.albumId, albums.id))
-            .where(eq(listAlbums.listId, row.id))
-            .limit(4),
-          db.select({ count: count() }).from(listAlbums).where(eq(listAlbums.listId, row.id)),
-        ])
-        return { ...row, albumCount: total[0]?.count ?? 0, albums: covers }
-      }),
-    )
+            .where(inArray(listAlbums.listId, listIds))
+            .as('ranked')
+
+    const [coverRows, countRows] = await Promise.all([
+      db
+        .select({ listId: ranked.listId, coverUrl: ranked.coverUrl, title: ranked.title })
+        .from(ranked)
+        .where(sql`${ranked.rn} <= 4`)
+        .orderBy(ranked.listId, ranked.rn),
+      db
+        .select({ listId: listIdCol, count: count() })
+        .from(junction)
+        .where(inArray(listIdCol, listIds))
+        .groupBy(listIdCol),
+    ])
+
+    for (const r of coverRows) {
+      const arr = covers.get(r.listId) ?? []
+      arr.push({ coverUrl: r.coverUrl, title: r.title })
+      covers.set(r.listId, arr)
+    }
+    for (const r of countRows) counts.set(r.listId, r.count)
+
+    return { covers, counts }
   },
 
   async findById(id: string) {
