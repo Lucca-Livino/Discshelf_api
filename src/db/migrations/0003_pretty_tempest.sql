@@ -46,13 +46,13 @@ ALTER TABLE "list_tracks" ADD CONSTRAINT "list_tracks_list_id_lists_id_fk" FOREI
 ALTER TABLE "list_tracks" ADD CONSTRAINT "list_tracks_track_id_tracks_id_fk" FOREIGN KEY ("track_id") REFERENCES "public"."tracks"("id") ON DELETE cascade ON UPDATE no action;
 
 WITH ranked AS (
-  SELECT id, ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY added_at) - 1 AS pos
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY added_at DESC) - 1 AS pos
   FROM list_albums
 )
 UPDATE list_albums SET position = ranked.pos FROM ranked WHERE list_albums.id = ranked.id;
 
 WITH ranked AS (
-  SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY added_at) - 1 AS pos
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY added_at DESC) - 1 AS pos
   FROM catalog_entries
 )
 UPDATE catalog_entries SET position = ranked.pos FROM ranked WHERE catalog_entries.id = ranked.id;
