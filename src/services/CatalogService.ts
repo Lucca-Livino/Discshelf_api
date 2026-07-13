@@ -50,4 +50,27 @@ export class CatalogService {
     if (!entry) throw new AppError('Álbum não encontrado no catálogo', 404)
     await catalogRepository.delete(entry.id)
   }
+
+  async reorderCatalog(userId: string, orderedEntryIds: string[]): Promise<void> {
+    const current = await catalogRepository.findEntryIds(userId)
+    if (
+      orderedEntryIds.length !== current.length ||
+      new Set(orderedEntryIds).size !== orderedEntryIds.length ||
+      !orderedEntryIds.every((id) => current.includes(id))
+    ) {
+      throw new AppError('Lista de ids inválida para reorder', 400)
+    }
+    await catalogRepository.reorder(userId, orderedEntryIds)
+  }
+
+  async listCatalogFull(userId: string) {
+    const rows = await catalogRepository.findAllByUserFull(userId)
+    return rows.map(row => ({
+      id:        row.id,
+      albumId:   row.albumId,
+      album:     row.album,
+      addedAt:   row.addedAt,
+      hasReview: row.reviewId !== null,
+    }))
+  }
 }

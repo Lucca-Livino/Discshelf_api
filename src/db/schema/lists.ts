@@ -6,6 +6,7 @@ export const lists = pgTable('lists', {
   userId:      uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name:        text('name').notNull(),
   description: text('description'),
+  type:        text('type').notNull().default('album'),
   createdAt:   timestamp('created_at').defaultNow().notNull(),
   updatedAt:   timestamp('updated_at').defaultNow().notNull(),
 })

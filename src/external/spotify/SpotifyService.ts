@@ -31,6 +31,21 @@ export interface SpotifyTrack {
   durationMs: number
 }
 
+export interface SpotifyArtist {
+  id: string
+  name: string
+  images: Array<{ url: string; width: number }>
+  genres?: string[]
+}
+
+export interface SpotifyTrackFull {
+  id: string
+  name: string
+  duration_ms: number
+  artists: Array<{ id: string; name: string }>
+  album: { name: string; images: Array<{ url: string; width: number }> }
+}
+
 export class SpotifyService {
   constructor(private client: SpotifyClient) {}
 
@@ -68,5 +83,29 @@ export class SpotifyService {
     }
 
     return tracks.sort((a, b) => a.trackNumber - b.trackNumber)
+  }
+
+  async searchArtists(query: string): Promise<SpotifyArtist[]> {
+    const q = encodeURIComponent(query)
+    const data = await this.client.get<{ artists: { items: SpotifyArtist[] } }>(
+      `/v1/search?q=${q}&type=artist&limit=10`,
+    )
+    return data.artists.items
+  }
+
+  async searchTracks(query: string): Promise<SpotifyTrackFull[]> {
+    const q = encodeURIComponent(query)
+    const data = await this.client.get<{ tracks: { items: SpotifyTrackFull[] } }>(
+      `/v1/search?q=${q}&type=track&limit=10`,
+    )
+    return data.tracks.items
+  }
+
+  async getArtistById(spotifyId: string): Promise<SpotifyArtist> {
+    return this.client.get<SpotifyArtist>(`/v1/artists/${spotifyId}`)
+  }
+
+  async getTrackById(spotifyId: string): Promise<SpotifyTrackFull> {
+    return this.client.get<SpotifyTrackFull>(`/v1/tracks/${spotifyId}`)
   }
 }

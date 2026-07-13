@@ -5,6 +5,7 @@ import { ListService } from '../services/ListService'
 const createListSchema = z.object({
   name:        z.string().min(1).max(100),
   description: z.string().max(500).optional(),
+  type:        z.enum(['album', 'artist', 'track']).default('album'),
 })
 
 const updateListSchema = z.object({
@@ -18,6 +19,8 @@ const paginationSchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(20),
 })
 
+const reorderSchema = z.object({ orderedIds: z.array(z.string().uuid()).min(1) })
+
 type ListParams      = { Params: { id: string } }
 type ListAlbumParams = { Params: { id: string; albumId: string } }
 
@@ -29,8 +32,8 @@ export async function listAllHandler(request: FastifyRequest, reply: FastifyRepl
 }
 
 export async function createListHandler(request: FastifyRequest, reply: FastifyReply) {
-  const { name, description } = createListSchema.parse(request.body)
-  const list = await service.createList(request.user.sub, name, description)
+  const { name, description, type } = createListSchema.parse(request.body)
+  const list = await service.createList(request.user.sub, name, description, type)
   return reply.status(201).send(list)
 }
 
@@ -64,7 +67,7 @@ export async function addAlbumToListHandler(
   reply: FastifyReply,
 ) {
   const { spotifyId } = addAlbumSchema.parse(request.body)
-  await service.addAlbumToList(request.user.sub, request.params.id, spotifyId)
+  await service.addItemToList(request.user.sub, request.params.id, spotifyId)
   return reply.status(201).send()
 }
 
@@ -72,7 +75,16 @@ export async function removeAlbumFromListHandler(
   request: FastifyRequest<ListAlbumParams>,
   reply: FastifyReply,
 ) {
-  await service.removeAlbumFromList(request.user.sub, request.params.id, request.params.albumId)
+  await service.removeItemFromList(request.user.sub, request.params.id, request.params.albumId)
+  return reply.status(204).send()
+}
+
+export async function reorderListHandler(
+  request: FastifyRequest<ListParams>,
+  reply: FastifyReply,
+) {
+  const { orderedIds } = reorderSchema.parse(request.body)
+  await service.reorderList(request.user.sub, request.params.id, orderedIds)
   return reply.status(204).send()
 }
 

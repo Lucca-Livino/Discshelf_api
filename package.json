@@ -11,7 +11,8 @@
     "build": "tsc",
     "start": "tsx --env-file-if-exists=.env src/server.ts",
     "db:generate": "node --env-file-if-exists=.env node_modules/drizzle-kit/bin.cjs generate",
-    "db:migrate": "node --env-file-if-exists=.env node_modules/drizzle-kit/bin.cjs migrate"
+    "db:migrate": "node --env-file-if-exists=.env node_modules/drizzle-kit/bin.cjs migrate",
+    "db:repair-positions": "tsx --env-file-if-exists=.env scripts/repair-position-backfill.ts"
   },
   "repository": {
     "type": "git",
