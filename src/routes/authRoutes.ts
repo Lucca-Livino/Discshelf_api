@@ -7,6 +7,14 @@ const authRateLimit = {
   rateLimit: { max: 5, timeWindow: '1 minute' },
 }
 
+const respostaSessao = {
+  type: 'object',
+  properties: {
+    token: { type: 'string' },
+    user:  S.userPublic,
+  },
+} as const
+
 export async function authRoutes(fastify: FastifyInstance) {
   fastify.post('/register', {
     config: authRateLimit,
@@ -43,10 +51,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         },
       },
       response: {
-        200: {
-          type: 'object',
-          properties: { token: { type: 'string' } },
-        },
+        200: respostaSessao,
         401: S.error,
       },
     },
