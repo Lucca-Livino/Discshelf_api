@@ -39,6 +39,7 @@ cp .env.example .env
 | `JWT_EXPIRES_IN` | Expiração do token (default: `7d`) | Ex: `1d`, `12h`, `7d` |
 | `SPOTIFY_CLIENT_ID` | Client ID do app Spotify | [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) → Create App |
 | `SPOTIFY_CLIENT_SECRET` | Client Secret do app Spotify | Mesmo local acima |
+| `GOOGLE_CLIENT_ID` | Client ID OAuth do Google (audiência do ID token) | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client ID |
 | `PORT` | Porta do servidor (default: `3333`) | Qualquer porta disponível |
 
 ---
@@ -76,7 +77,8 @@ npm start
 | Método | Rota | Descrição | Auth |
 |---|---|---|---|
 | POST | `/auth/register` | Cadastrar usuário | — |
-| POST | `/auth/login` | Login, retorna JWT | — |
+| POST | `/auth/login` | Login, retorna `{ token, user }` | — |
+| POST | `/auth/google` | Login/cadastro com Google (body `{ credential }`, ID token); vincula conta de mesmo email verificado e descarta a senha antiga | — |
 | POST | `/auth/logout` | Logout (invalida no cliente) | — |
 
 ### Users
