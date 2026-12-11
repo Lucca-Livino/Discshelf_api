@@ -18,7 +18,7 @@ import { env } from './config/env'
 
 export async function buildApp() {
   // trustProxy: Render fica atrás de proxy — necessário pro rate-limit ler o IP real
-  const app = Fastify({ logger: true, trustProxy: true })
+  const app = Fastify({ logger: env.NODE_ENV !== 'test', trustProxy: true })
 
   const allowedOrigins = env.FRONTEND_URLS.split(',').map((s) => s.trim()).filter(Boolean)
 
