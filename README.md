@@ -85,7 +85,7 @@ npm start
 | Método | Rota | Descrição | Auth |
 |---|---|---|---|
 | GET | `/users/me` | Perfil do usuário logado | JWT |
-| PATCH | `/users/me` | Atualizar nome/email/senha | JWT |
+| PATCH | `/users/me` | Atualizar nome/email/senha; email ou senha exigem `currentPassword` e não mudam em conta só Google (`temSenha: false`) | JWT |
 | DELETE | `/users/me` | Deletar própria conta | JWT |
 | GET | `/users` | Listar todos os usuários | JWT + ADMIN |
 | GET | `/users/:id` | Buscar usuário por ID | JWT + ADMIN |

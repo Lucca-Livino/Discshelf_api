@@ -14,8 +14,8 @@ const HASH_FICTICIO = '$2b$10$cFp49GVwIOedogNcDBr0DeuJON/WvvfPiFYjxfNLvqiS981Ab9
 type Usuario = typeof users.$inferSelect
 
 function paraUsuarioPublico(user: Usuario) {
-  const { password: _senha, googleId: _googleId, ...publico } = user
-  return publico
+  const { password, googleId: _googleId, ...publico } = user
+  return { ...publico, temSenha: password !== null }
 }
 
 export class AuthService {

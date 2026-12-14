@@ -2,10 +2,14 @@ import { z } from 'zod'
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { UserService } from '../services/UserService'
 
-const updateMeSchema = z.object({
+const updateUserSchema = z.object({
   name:     z.string().min(2).optional(),
   email:    z.string().email().optional(),
   password: z.string().min(8).optional(),
+})
+
+const updateMeSchema = updateUserSchema.extend({
+  currentPassword: z.string().min(1).max(200).optional(),
 })
 
 const paginationSchema = z.object({
@@ -49,7 +53,7 @@ export async function updateByIdHandler(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const body = updateMeSchema.parse(request.body)
+  const body = updateUserSchema.parse(request.body)
   const user = await service.updateById(request.params.id, body)
   return reply.send(user)
 }

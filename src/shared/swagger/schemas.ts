@@ -27,6 +27,8 @@ export const S = {
       name:      { type: 'string' },
       email:     { type: 'string', format: 'email' },
       role:      { type: 'string', enum: ['USER', 'ADMIN'] },
+      // false em conta criada só pelo Google: e-mail e senha não são editáveis
+      temSenha:  { type: 'boolean' },
       createdAt: { type: 'string', format: 'date-time' },
       updatedAt: { type: 'string', format: 'date-time' },
     },

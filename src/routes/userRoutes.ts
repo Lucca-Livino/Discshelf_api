@@ -21,6 +21,15 @@ const updateBody = {
   },
 }
 
+const updateMeBody = {
+  type: 'object',
+  properties: {
+    ...updateBody.properties,
+    // obrigatória ao trocar email ou senha
+    currentPassword: { type: 'string', minLength: 1, maxLength: 200 },
+  },
+}
+
 const idParam = {
   type: 'object',
   properties: { id: { type: 'string', format: 'uuid' } },
@@ -40,8 +49,8 @@ export async function userRoutes(fastify: FastifyInstance) {
     schema: {
       tags: ['Users'], summary: 'Atualizar meu perfil',
       security: S.bearer,
-      body: updateBody,
-      response: { 200: S.userPublic, 409: S.error },
+      body: updateMeBody,
+      response: { 200: S.userPublic, 400: S.error, 403: S.error, 404: S.error, 409: S.error },
     },
     preHandler: [authMiddleware],
   }, updateMeHandler)
