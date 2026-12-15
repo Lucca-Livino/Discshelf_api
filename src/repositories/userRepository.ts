@@ -1,9 +1,13 @@
-import { eq, count, getTableColumns } from 'drizzle-orm'
+import { eq, count, getTableColumns, sql } from 'drizzle-orm'
 import { db } from '../db/index'
 import { users } from '../db/schema'
 import type { UpdateUserDTO } from '../models/userModel'
 
-const { password: _pw, ...publicColumns } = getTableColumns(users)
+const { password: _pw, ...colunasSemSenha } = getTableColumns(users)
+const publicColumns = {
+  ...colunasSemSenha,
+  temSenha: sql<boolean>`${users.password} is not null`,
+}
 
 export const userRepository = {
   async findById(id: string) {
@@ -13,6 +17,15 @@ export const userRepository = {
 
   async findByEmail(email: string) {
     const result = await db.select(publicColumns).from(users).where(eq(users.email, email)).limit(1)
+    return result[0] ?? null
+  },
+
+  async buscarHashSenha(id: string) {
+    const result = await db
+      .select({ password: users.password })
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1)
     return result[0] ?? null
   },
 
@@ -29,8 +42,8 @@ export const userRepository = {
     const result = await db.update(users).set(data).where(eq(users.id, id)).returning()
     const updated = result[0]
     if (!updated) return null
-    const { password: _, ...pub } = updated
-    return pub
+    const { password, ...pub } = updated
+    return { ...pub, temSenha: password !== null }
   },
 
   async delete(id: string) {

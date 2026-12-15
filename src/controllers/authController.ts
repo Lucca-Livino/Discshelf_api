@@ -13,6 +13,10 @@ const loginSchema = z.object({
   password: z.string(),
 })
 
+const googleSchema = z.object({
+  credential: z.string().min(1).max(4096),
+})
+
 export async function registerHandler(request: FastifyRequest, reply: FastifyReply) {
   const body = registerSchema.parse(request.body)
   const service = new AuthService(request.server)
@@ -24,5 +28,12 @@ export async function loginHandler(request: FastifyRequest, reply: FastifyReply)
   const body = loginSchema.parse(request.body)
   const service = new AuthService(request.server)
   const result = await service.login(body)
+  return reply.status(200).send(result)
+}
+
+export async function googleLoginHandler(request: FastifyRequest, reply: FastifyReply) {
+  const { credential } = googleSchema.parse(request.body)
+  const service = new AuthService(request.server)
+  const result = await service.loginGoogle(credential)
   return reply.status(200).send(result)
 }

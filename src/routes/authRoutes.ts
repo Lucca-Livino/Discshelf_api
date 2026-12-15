@@ -1,11 +1,19 @@
 import type { FastifyInstance } from 'fastify'
-import { registerHandler, loginHandler } from '../controllers/authController'
+import { registerHandler, loginHandler, googleLoginHandler } from '../controllers/authController'
 import { S } from '../shared/swagger/schemas'
 
 // rate limit apertado nas rotas sensíveis — anti brute-force
 const authRateLimit = {
   rateLimit: { max: 5, timeWindow: '1 minute' },
 }
+
+const respostaSessao = {
+  type: 'object',
+  properties: {
+    token: { type: 'string' },
+    user:  S.userPublic,
+  },
+} as const
 
 export async function authRoutes(fastify: FastifyInstance) {
   fastify.post('/register', {
@@ -43,14 +51,32 @@ export async function authRoutes(fastify: FastifyInstance) {
         },
       },
       response: {
-        200: {
-          type: 'object',
-          properties: { token: { type: 'string' } },
-        },
+        200: respostaSessao,
         401: S.error,
       },
     },
   }, loginHandler)
+
+  fastify.post('/google', {
+    config: authRateLimit,
+    schema: {
+      tags: ['Auth'],
+      summary: 'Login com Google (ID token do Google Identity Services)',
+      body: {
+        type: 'object',
+        required: ['credential'],
+        properties: {
+          credential: { type: 'string', minLength: 1, maxLength: 4096 },
+        },
+      },
+      response: {
+        200: respostaSessao,
+        401: S.error,
+        403: S.error,
+        409: S.error,
+      },
+    },
+  }, googleLoginHandler)
 
   fastify.post('/logout', {
     schema: {

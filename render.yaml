@@ -30,6 +30,9 @@ services:
         sync: false
       - key: SPOTIFY_CLIENT_SECRET
         sync: false
+      # OAuth Client ID (tipo Web) do Google; mesmo valor do NEXT_PUBLIC_GOOGLE_CLIENT_ID do front
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       # URL do frontend na Vercel (cole apos deploy do front)
       - key: FRONTEND_URLS
         sync: false

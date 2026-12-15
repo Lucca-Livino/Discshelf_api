@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt'
 import { AppError } from '../shared/errors/AppError'
 import { userRepository } from '../repositories/userRepository'
-import type { UpdateUserDTO } from '../models/userModel'
+import type { UpdateMeDTO, UpdateUserDTO } from '../models/userModel'
 
 export class UserService {
   async getMe(userId: string) {
@@ -10,7 +10,11 @@ export class UserService {
     return user
   }
 
-  async updateMe(userId: string, data: UpdateUserDTO) {
+  async updateMe(userId: string, { currentPassword, ...data }: UpdateMeDTO) {
+    // token vazado não pode trocar e-mail ou senha e tomar a conta de vez
+    if (data.email !== undefined || data.password !== undefined) {
+      await this.confirmarSenhaAtual(userId, currentPassword)
+    }
     return this._updateUser(userId, data)
   }
 
@@ -39,6 +43,18 @@ export class UserService {
 
   async deleteById(id: string) {
     await userRepository.delete(id)
+  }
+
+  private async confirmarSenhaAtual(userId: string, senhaAtual: string | undefined) {
+    const usuario = await userRepository.buscarHashSenha(userId)
+    if (!usuario) throw new AppError('Usuário não encontrado', 404)
+    if (usuario.password === null) {
+      throw new AppError('Conta do Google: e-mail e senha não podem ser alterados', 403)
+    }
+    if (!senhaAtual) throw new AppError('Informe a senha atual', 400)
+
+    const valida = await bcrypt.compare(senhaAtual, usuario.password)
+    if (!valida) throw new AppError('Senha atual incorreta', 403)
   }
 
   private async _updateUser(id: string, data: UpdateUserDTO) {
