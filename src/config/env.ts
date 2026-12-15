@@ -13,7 +13,7 @@ const envSchema = z.object({
   // Teto de contas que podem se registrar (0 = sem limite)
   MAX_USERS:             z.coerce.number().min(0).default(25),
   // OAuth Client ID (tipo Web) do Google Cloud Console; o mesmo valor vai no front
-  GOOGLE_CLIENT_ID:      z.string().min(1),
+  GOOGLE_CLIENT_ID:      z.string().trim().min(1),
   // Só os testes sobrescrevem (JWKS fake local)
   GOOGLE_JWKS_URL:       z.string().url().default('https://www.googleapis.com/oauth2/v3/certs'),
 })
