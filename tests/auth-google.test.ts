@@ -60,6 +60,60 @@ describe('POST /auth/google', () => {
     expect(segunda.json().user.id).toBe(primeira.json().user.id)
   })
 
+  describe('foto do Google', () => {
+    const FOTO = 'https://lh3.googleusercontent.com/a/foto-1=s96-c'
+    const FOTO_NOVA = 'https://lh3.googleusercontent.com/a/foto-2=s96-c'
+
+    it('grava a foto na conta nova e devolve em fotoUrl', async () => {
+      const resposta = await entrarComGoogle({ sub: 'g-1', picture: FOTO })
+
+      expect(resposta.json().user.fotoUrl).toBe(FOTO)
+      expect((await buscarUsuario('ana@gmail.com'))?.fotoUrl).toBe(FOTO)
+    })
+
+    it('atualiza a foto quando muda no Google', async () => {
+      await entrarComGoogle({ sub: 'g-1', picture: FOTO })
+      const resposta = await entrarComGoogle({ sub: 'g-1', picture: FOTO_NOVA })
+
+      expect(resposta.json().user.fotoUrl).toBe(FOTO_NOVA)
+      expect((await buscarUsuario('ana@gmail.com'))?.fotoUrl).toBe(FOTO_NOVA)
+    })
+
+    it('grava a foto ao vincular conta de mesmo email', async () => {
+      await app.inject({
+        method: 'POST',
+        url: '/auth/register',
+        payload: { name: 'Ana', email: 'ana@gmail.com', password: 'senha-forte-1' },
+      })
+
+      const resposta = await entrarComGoogle({ sub: 'g-1', picture: FOTO })
+
+      expect(resposta.json().user.fotoUrl).toBe(FOTO)
+    })
+
+    it.each([
+      ['http', 'http://lh3.googleusercontent.com/a/foto'],
+      ['host de fora do Google', 'https://evil.example.com/foto.png'],
+      ['host que só termina parecido', 'https://googleusercontent.com.evil.com/foto'],
+      ['não é URL', 'javascript:alert(1)'],
+    ])('ignora foto com %s e entra normalmente', async (_caso, picture) => {
+      const resposta = await entrarComGoogle({ sub: 'g-1', picture })
+
+      expect(resposta.statusCode).toBe(200)
+      expect(resposta.json().user.fotoUrl).toBeNull()
+    })
+
+    it('conta criada por senha devolve fotoUrl null', async () => {
+      const resposta = await app.inject({
+        method: 'POST',
+        url: '/auth/register',
+        payload: { name: 'Ana', email: 'ana@gmail.com', password: 'senha-forte-1' },
+      })
+
+      expect(resposta.json().fotoUrl).toBeNull()
+    })
+  })
+
   it('vincula a conta de mesmo email verificado e invalida a senha antiga', async () => {
     await app.inject({
       method: 'POST',

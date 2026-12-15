@@ -36,6 +36,13 @@
       "when": 1796947653082,
       "tag": "0004_bent_gladiator",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797287141920,
+      "tag": "0005_flippant_solo",
+      "breakpoints": true
     }
   ]
 }

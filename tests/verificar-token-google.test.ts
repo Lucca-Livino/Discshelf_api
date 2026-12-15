@@ -14,12 +14,18 @@ async function erroDe(promessa: Promise<unknown>) {
 
 describe('verificarTokenGoogle', () => {
   it('devolve a identidade de um token válido', async () => {
-    const token = await assinarTokenGoogle({ sub: 'g-1', email: 'bia@gmail.com', name: 'Bia' })
+    const token = await assinarTokenGoogle({
+      sub: 'g-1',
+      email: 'bia@gmail.com',
+      name: 'Bia',
+      picture: 'https://lh3.googleusercontent.com/a/bia',
+    })
     await expect(verificarTokenGoogle(token)).resolves.toEqual({
       googleId: 'g-1',
       email: 'bia@gmail.com',
       emailVerificado: true,
       nome: 'Bia',
+      fotoUrl: 'https://lh3.googleusercontent.com/a/bia',
     })
   })
 

@@ -23,11 +23,20 @@ export const authRepository = {
     return result[0]!
   },
 
-  async vincularGoogle(userId: string, googleId: string) {
+  async vincularGoogle(userId: string, googleId: string, fotoUrl: string | null) {
     const result = await db
       .update(users)
-      .set({ googleId, password: null, updatedAt: new Date() })
+      .set({ googleId, fotoUrl, password: null, updatedAt: new Date() })
       .where(and(eq(users.id, userId), isNull(users.googleId)))
+      .returning()
+    return result[0] ?? null
+  },
+
+  async atualizarFoto(userId: string, fotoUrl: string | null) {
+    const result = await db
+      .update(users)
+      .set({ fotoUrl, updatedAt: new Date() })
+      .where(eq(users.id, userId))
       .returning()
     return result[0] ?? null
   },

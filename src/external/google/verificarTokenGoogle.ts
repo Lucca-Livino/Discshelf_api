@@ -12,6 +12,7 @@ const payloadGoogleSchema = z.object({
   email: z.string().email().max(254),
   email_verified: z.boolean(),
   name: z.string().max(200).optional(),
+  picture: z.string().max(2048).optional(),
 })
 
 export interface IdentidadeGoogle {
@@ -19,6 +20,19 @@ export interface IdentidadeGoogle {
   email: string
   emailVerificado: boolean
   nome: string
+  fotoUrl: string | null
+}
+
+// o front renderiza a URL direto num <img>: só https do CDN de fotos do Google
+function fotoDoGoogle(picture: string | undefined) {
+  if (!picture) return null
+  try {
+    const url = new URL(picture)
+    const hostValido = url.hostname === 'googleusercontent.com' || url.hostname.endsWith('.googleusercontent.com')
+    return url.protocol === 'https:' && hostValido ? url.href : null
+  } catch {
+    return null
+  }
 }
 
 export async function verificarTokenGoogle(credential: string): Promise<IdentidadeGoogle> {
@@ -36,12 +50,13 @@ export async function verificarTokenGoogle(credential: string): Promise<Identida
   const resultado = payloadGoogleSchema.safeParse(payload)
   if (!resultado.success) throw new AppError('Token do Google inválido', 401)
 
-  const { sub, email, email_verified, name } = resultado.data
+  const { sub, email, email_verified, name, picture } = resultado.data
   const emailNormalizado = email.toLowerCase()
   return {
     googleId: sub,
     email: emailNormalizado,
     emailVerificado: email_verified,
     nome: name?.trim() || emailNormalizado.split('@')[0]!,
+    fotoUrl: fotoDoGoogle(picture),
   }
 }

@@ -4,6 +4,7 @@ export interface UserPublic {
   email: string
   role: 'USER' | 'ADMIN'
   temSenha: boolean
+  fotoUrl: string | null
   createdAt: Date
   updatedAt: Date
 }

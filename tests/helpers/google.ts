@@ -16,6 +16,7 @@ export interface ClaimsGoogle {
   email?: string
   email_verified?: boolean
   name?: string
+  picture?: string
   aud?: string
   iss?: string
   /** Epoch em segundos. Padrão: daqui a 1 hora. */

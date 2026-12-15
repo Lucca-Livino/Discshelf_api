@@ -50,7 +50,7 @@ export class AuthService {
     const identidade = await verificarTokenGoogle(credential)
 
     const jaVinculado = await authRepository.findByGoogleId(identidade.googleId)
-    if (jaVinculado) return this.emitirSessao(jaVinculado)
+    if (jaVinculado) return this.emitirSessao(await this.sincronizarFoto(jaVinculado, identidade))
 
     if (!identidade.emailVerificado) throw new AppError('E-mail do Google não verificado', 401)
 
@@ -70,7 +70,11 @@ export class AuthService {
     if (mesmoEmail) {
       // o cadastro por senha não verifica o email: a senha antiga pode ser de quem pré-criou
       // a conta, então o vínculo a descarta
-      const vinculado = await authRepository.vincularGoogle(mesmoEmail.id, identidade.googleId)
+      const vinculado = await authRepository.vincularGoogle(
+        mesmoEmail.id,
+        identidade.googleId,
+        identidade.fotoUrl,
+      )
       if (!vinculado) throw new AppError('Conta já vinculada a outro login Google', 409)
       return this.emitirSessao(vinculado)
     }
@@ -81,8 +85,15 @@ export class AuthService {
       email: identidade.email,
       password: null,
       googleId: identidade.googleId,
+      fotoUrl: identidade.fotoUrl,
     })
     return this.emitirSessao(novo)
+  }
+
+  /** A URL da foto muda quando o usuário troca a foto no Google. */
+  private async sincronizarFoto(user: Usuario, identidade: IdentidadeGoogle) {
+    if (user.fotoUrl === identidade.fotoUrl) return user
+    return (await authRepository.atualizarFoto(user.id, identidade.fotoUrl)) ?? user
   }
 
   /** Teto de contas (env.MAX_USERS; 0 = sem limite). */
